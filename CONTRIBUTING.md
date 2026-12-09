@@ -1,35 +1,32 @@
 # Paperly 개발·운영
 
-## 로컬 실행
+## 로컬 확인
 
 Python 3.12 이상과 Node.js를 사용합니다.
 
 ```sh
 pip install -r requirements.txt
 python -m unittest discover -s tests -v
+node tests/test_library.cjs
 python scripts/collect.py
 python scripts/build.py
 python -m http.server 8000 --directory dist
 ```
 
-`site/`는 화면, `scripts/collect.py`는 수집기, `scripts/build.py`는 정적 빌드입니다. 원본 메타데이터는 `data/feed.json`에 저장하며 Git에서는 제외합니다. 빌드에는 작은 초기 목록과 전체 검색용 인덱스, 요청 시 로드하는 초록 묶음이 포함됩니다.
+`site/library.js`는 출판 근거 검증과 연도·트랙·프리프린트 분리 로직입니다. `site/app.js`와 `site/styles.css`가 화면과 상호작용, `scripts/collect.py`가 수집과 보관, `scripts/build.py`가 정적 빌드를 담당합니다.
 
-## 자동 갱신과 배포
+기존 논문 ID를 변경하지 않습니다. 누락된 저자·날짜·초록·트랙은 추정하지 않습니다. 버전을 연결할 때 제목 일치만으로 학회 수록 여부를 인정하지 않습니다. 데이터 구조와 근거 정책은 [데이터 모델](docs/DATA_MODEL.md)을 참고하세요.
 
-`.github/workflows/update-and-deploy.yml`이 하루 두 번, `main` 변경 시, 수동 실행 시 수집·테스트·배포를 수행합니다. PR에서는 배포하지 않습니다. Pages Source는 **GitHub Actions**로 설정합니다.
+## 수집 이력과 배포
 
-이전 성공 배포의 공개 `data/state.json.gz`가 수집 이력 스냅샷입니다. 다음 실행이 이를 복원해 갱신합니다. 개별 출처가 실패해도 이전 자료와 마지막 성공 시각을 유지합니다. 데이터가 전혀 없으면 빈 사이트 배포를 중단합니다. arXiv만 있는 항목은 120일을 보관하며 학회 논문은 유지합니다. Git 저장소에 대용량 데이터 변경 커밋을 반복 생성하지 않습니다.
+이전 성공 배포의 `data/state.json.gz`를 복원해 새 자료를 합칩니다. 스냅샷을 복원할 수 없으면 이력을 버리는 새 배포를 중단합니다. 수집 결과는 `data/feed.json`에 보관하고 Git에서는 제외합니다. 출처 일부가 실패해도 이전 자료를 유지합니다.
 
-공개 저장소의 예약 워크플로는 GitHub 정책에 따라 장기간 저장소 활동이 없으면 비활성화될 수 있습니다. Actions에서 실행 상태를 주기적으로 확인하세요.
+워크플로는 하루 두 번, main 변경 시, 수동 실행 시 수집·검사·배포를 수행합니다. `PAPERLY_ARCHIVE_START=2020`, `PAPERLY_ARCHIVE_BATCH=64`가 기본값입니다. 이미 처리한 권은 건너뛰고 30일이 지나거나 수집기 버전이 바뀌면 다시 대조합니다. 실패한 권도 재시도하며 실행 시간 한도를 넘긴 경우 마지막 성공 배포를 유지합니다. Actions의 수동 실행에서 과거 권 작업 개수를 조절할 수 있습니다.
 
-## 출처와 범위
+사이트는 연도별 검색 인덱스를 필요할 때 불러옵니다. 처음 방문할 때 과거 전체 논문이나 모든 초록을 내려받지 않습니다. 초록과 전체 저자는 상세 화면에서 요청합니다. 대용량 데이터 변경 커밋을 매일 생성하지 않습니다.
 
-- arXiv: 공식 RSS `cs.AI`, `cs.CL`, `cs.CV`, `cs.LG`, `cs.RO`, `q-bio.NC`. 채널 날짜는 공개 알림일입니다.
-- NeurIPS·ICLR: 공식 Proceedings의 최신 연도 전체 제목 목록. 초록은 실행마다 최대 35편씩 보강합니다.
-- ICML: PMLR 최신 ICML 권의 제목·저자·링크 목록.
-- CVPR·ICCV: CVF 최신 본 학회 목록. 워크숍과 Findings 제외.
-- ECCV: ECVA에서 공개된 최신 연도 목록.
-- ACL·EMNLP·NAACL: 공식 Anthology XML의 최근 2년 중 최신 공개 연도.
-- AAAI: 공식 OJS 공개 RSS가 제공하는 최근 항목.
+Pages Source는 GitHub Actions로 설정합니다. PR에서는 테스트·빌드만 실행하고 배포하지 않습니다. 공개 저장소의 예약 실행은 장기간 저장소 활동이 없으면 GitHub 정책에 따라 비활성화될 수 있으므로 실제 실행 상태를 확인하세요.
 
-출처의 공개 범위를 표시하고 수집 성공을 전수 수집과 동일시하지 않습니다. 접근 제한을 우회하지 않으며 오류를 숨기지 않습니다. AI 요약과 채택 상태 추론은 하지 않습니다.
+## 가독성 검사
+
+일반 본문에 사용하는 핵심 색상 조합은 4.5:1 이상의 명암 대비를 테스트합니다. 이는 전체 WCAG 적합성 인증을 뜻하지 않습니다. 브라우저에서 키보드 포커스, 글자 확대, 좁은 화면의 줄바꿈과 전체 페이지 가로 넘침을 함께 확인합니다. 제목·본문의 행간과 읽기 폭을 유지하고 작은 연회색 글자로 정보를 숨기지 않습니다.

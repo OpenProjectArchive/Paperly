@@ -8,6 +8,11 @@ on:
   schedule:
     - cron: '23 11,23 * * *'
   workflow_dispatch:
+    inputs:
+      archive_batch:
+        description: '과거 권 수집 개수 (기본 64, 완료된 권은 건너뜀)'
+        default: '64'
+        required: false
 
 permissions:
   contents: read
@@ -29,8 +34,14 @@ jobs:
       - name: Install collector dependencies
         run: pip install -r requirements.txt
       - name: Test collection and rendering contracts
-        run: python -m unittest discover -s tests -v
+        run: |
+          python -m unittest discover -s tests -v
+          node tests/test_library.cjs
+          node --check site/library.js
       - name: Collect public metadata
+        env:
+          PAPERLY_ARCHIVE_START: '2020'
+          PAPERLY_ARCHIVE_BATCH: ${{ inputs.archive_batch || '64' }}
         run: python scripts/collect.py
       - name: Build static site
         run: python scripts/build.py

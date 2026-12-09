@@ -7,13 +7,24 @@ spec=importlib.util.spec_from_file_location('collector',Path(__file__).resolve()
 c=importlib.util.module_from_spec(spec);spec.loader.exec_module(c)
 
 class CollectionTests(unittest.TestCase):
+    def test_icml_workshop_volume_is_not_main_proceedings(self):
+        base='https://proceedings.mlr.press/'
+        home='<li><a href="v999/">Volume 999</a> Proceedings of ICML 2022 Workshop on Something</li><li><a href="v162/">Volume 162</a> Proceedings of ICML 2022</li>'
+        listing='<div class="paper"><p class="title">A main conference paper</p><p class="links"><a href="paper.html">abs</a></p></div>'
+        pages={base:home,base+'v162/':listing}
+        with patch.object(c,'get',side_effect=lambda url:pages[url]):
+            rows,meta=c.pmlr(2022)
+        self.assertEqual(len(rows),1)
+        self.assertEqual(meta['collection_url'],base+'v162/')
+        self.assertEqual(rows[0]['publications'][0]['track'],'Main')
+
     def test_neurips_main_conference_is_selected_over_creative_track(self):
         host='https://proceedings.neurips.cc/'
         home='<a href="/paper_files/paper/2025/vol38-main-conference">2025 Main Conference</a><a href="/paper_files/paper/2025">2025 Creative AI</a>'
         listing='<li><a href="/paper_files/paper/2025/hash/abc-Abstract-Conference.html">Main paper</a><i>A. Author</i></li>'
         pages={host:home,host+'paper_files/paper/2025/vol38-main-conference':listing}
         with patch.object(c,'get',side_effect=lambda url:pages[url]):
-            rows,_=c.proceedings(host,'NeurIPS',{'mainpaper':{'abstract':'Already collected'}})
+            rows,_=c.proceedings(host,'NeurIPS',{host+'paper_files/paper/2025/hash/abc-Abstract-Conference.html':{'abstract':'Already collected'}})
         self.assertEqual(len(rows),1)
         self.assertEqual(rows[0]['title'],'Main paper')
 
@@ -40,6 +51,18 @@ class CollectionTests(unittest.TestCase):
         p=c.paper('A conference paper','https://example.org/paper','ICML','ICML',2026,precision='year')
         self.assertEqual(p['published'],'')
         self.assertEqual(p['date_precision'],'year')
+
+    def test_title_match_without_authorship_is_not_enough(self):
+        self.assertFalse(c.same_authorship({'authors':['Alice Smith']},{'authors':['Bob Jones']}))
+        self.assertFalse(c.same_authorship({'authors':['Alice Smith']},{'authors':[]}))
+        self.assertTrue(c.same_authorship({'authors':['Alice Smith','Jane Brown']},{'authors':['Jane Brown, Alice Smith']}))
+
+    def test_publication_history_keeps_year_and_track_evidence(self):
+        a=c.paper('Shared work','https://example.org/2020','ICLR','ICLR',2020,authors=['Alice Smith'],track='Main')
+        b=c.paper('Shared work','https://example.org/2026','ICLR','ICLR',2026,authors=['Alice Smith'],track='Workshop')
+        result=c.merge_paper(a,b)
+        self.assertEqual(len(result['publications']),2)
+        self.assertEqual({(r['year'],r['track']) for r in result['publications']},{(2020,'Main'),(2026,'Workshop')})
 
     def test_rss_announcement_and_replacement_are_not_fabricated(self):
         xml='''<rss xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><pubDate>Wed, 09 Dec 2026 00:00:00 -0500</pubDate><item><title>Revised model</title><link>https://arxiv.org/abs/2612.00001</link><description>arXiv:2612.00001v2 Announce Type: replace Abstract: A revised study.</description><dc:creator>A. Author</dc:creator></item></channel></rss>'''
