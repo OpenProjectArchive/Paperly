@@ -7,6 +7,16 @@ spec=importlib.util.spec_from_file_location('collector',Path(__file__).resolve()
 c=importlib.util.module_from_spec(spec);spec.loader.exec_module(c)
 
 class CollectionTests(unittest.TestCase):
+    def test_neurips_main_conference_is_selected_over_creative_track(self):
+        host='https://proceedings.neurips.cc/'
+        home='<a href="/paper_files/paper/2025/vol38-main-conference">2025 Main Conference</a><a href="/paper_files/paper/2025">2025 Creative AI</a>'
+        listing='<li><a href="/paper_files/paper/2025/hash/abc-Abstract-Conference.html">Main paper</a><i>A. Author</i></li>'
+        pages={host:home,host+'paper_files/paper/2025/vol38-main-conference':listing}
+        with patch.object(c,'get',side_effect=lambda url:pages[url]):
+            rows,_=c.proceedings(host,'NeurIPS',{'mainpaper':{'abstract':'Already collected'}})
+        self.assertEqual(len(rows),1)
+        self.assertEqual(rows[0]['title'],'Main paper')
+
     def test_same_arxiv_revision_preserves_saved_id_and_first_seen(self):
         old=c.paper('Original title','https://arxiv.org/abs/2601.00001','arXiv','arXiv',2026,abstract='Old',date='2026-01-01',arxiv_id='2601.00001')
         old.update(id='stable-paper',first_seen='2026-01-01T00:00:00Z')

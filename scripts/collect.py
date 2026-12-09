@@ -83,10 +83,12 @@ def proceedings(host, venue, existing):
     choices=[]
     for a in home.select('a[href]'):
         href=a['href']
-        match=re.search(r'/paper_files/paper/(20\d{2})/?$',href)
-        if match: choices.append((int(match.group(1)),urljoin(host,href)))
+        match=re.search(r'/paper_files/paper/(20\d{2})(?:/[^?#]+)?/?$',href)
+        label=a.get_text(' ',strip=True).casefold()
+        if match and 'creative ai' not in label:
+            choices.append((int(match.group(1)),int('main conference' in label),urljoin(host,href)))
     if not choices: raise RuntimeError('공식 연도별 논문 목록을 찾지 못했습니다')
-    year,url=max(choices)
+    year,_,url=max(choices)
     soup=BeautifulSoup(get(url),'html.parser')
     links=[a for a in soup.select('a[href]') if re.search(r'Abstract[^/]*\.html',a['href'],re.I)]
     found=[]
