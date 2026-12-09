@@ -1,0 +1,6 @@
+data/feed.json
+data/*.tmp
+dist/
+__pycache__/
+*.py[cod]
+.venv/
