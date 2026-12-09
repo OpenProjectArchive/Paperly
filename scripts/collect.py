@@ -21,7 +21,7 @@ YEAR = NOW.year
 BATCH = int(os.environ.get('PAPERLY_BATCH', '150'))
 ARCHIVE_START = int(os.environ.get('PAPERLY_ARCHIVE_START', '2020'))
 ARCHIVE_BATCH = int(os.environ.get('PAPERLY_ARCHIVE_BATCH', '8'))
-COLLECTOR_VERSION = 6
+COLLECTOR_VERSION = 7
 CROSSREF_LOCK = threading.Lock()
 UA = 'Paperly/1.0 (+https://github.com/OpenProjectArchive/Paperly; public metadata reader)'
 TOPICS = {
@@ -380,8 +380,7 @@ def main():
         name,url,fn=source
         try:
             if name in ['NeurIPS','ICLR']:
-                existing={u:p for p in papers.values() for u in [p['url']]+[r['url'] for r in p.get('publications',[])]}
-                rows,info=proceedings(url,name,existing,requested_year)
+                rows,info=proceedings(url,name,existing_snapshot,requested_year)
             elif name=='arXiv': rows,info=fn()
             else: rows,info=fn(requested_year)
             if not rows: raise RuntimeError('공개 목록에서 논문을 읽지 못했습니다')
@@ -390,6 +389,8 @@ def main():
             message=str(e)
             if '403' in message or '429' in message or '접근 제한' in message: message='공식 출처가 자동 접근을 제한했습니다. 다음 실행에서 재시도합니다.'
             return source,[],{},message[:240],isinstance(e,LookupError)
+    # Workers read a stable index while the coordinator merges completed batches.
+    existing_snapshot={u:p for p in papers.values() for u in [p['url']]+[r['url'] for r in p.get('publications',[])]}
     with ThreadPoolExecutor(max_workers=4) as pool:
         for f in as_completed([pool.submit(collect,s) for s in SOURCES]):
             source,rows,info,error,unavailable=f.result();name,url,_=source
@@ -413,6 +414,7 @@ def main():
             retry_after=30 if item and item.get('status')=='unavailable' else 1
             if item and item.get('collector_version',0)>=COLLECTOR_VERSION and item.get('checked_at','')>(NOW-timedelta(days=retry_after)).isoformat(): continue
             jobs.append((source,year))
+    existing_snapshot={u:p for p in papers.values() for u in [p['url']]+[r['url'] for r in p.get('publications',[])]}
     with ThreadPoolExecutor(max_workers=3) as pool:
         futures={pool.submit(collect,s,y):(s,y) for s,y in jobs[:ARCHIVE_BATCH]}
         for f in as_completed(futures):
@@ -453,3 +455,4 @@ def main():
     print(f'Total: {len(rows)} papers; new: {new_count}',flush=True)
 
 if __name__=='__main__': main()
+
