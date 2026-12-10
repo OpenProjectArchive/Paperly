@@ -7,6 +7,18 @@ spec=importlib.util.spec_from_file_location('collector',Path(__file__).resolve()
 c=importlib.util.module_from_spec(spec);spec.loader.exec_module(c)
 
 class CollectionTests(unittest.TestCase):
+    def test_science_and_neuroai_are_distinct(self):
+        self.assertIn('AI4Science',c.classify_topics('Protein design with generative models'))
+        self.assertNotIn('NeuroAI',c.classify_topics('Protein design with generative models'))
+        self.assertIn('NeuroAI',c.classify_topics('Brain decoding from EEG signals'))
+        self.assertNotIn('AI4Science',c.classify_topics('Brain decoding from EEG signals'))
+        self.assertNotIn('NeuroAI',c.classify_topics('Neural networks for image classification'))
+
+    def test_vlm_is_not_a_rename_of_all_computer_vision(self):
+        self.assertIn('VLM',c.classify_topics('Vision-language models for visual question answering'))
+        self.assertNotIn('VLM',c.classify_topics('Image segmentation with diffusion models'))
+        self.assertIn('Audio',c.classify_topics('Speech recognition and text-to-speech synthesis'))
+
     def test_icml_workshop_volume_is_not_main_proceedings(self):
         base='https://proceedings.mlr.press/'
         home='<li><a href="v999/">Volume 999</a> Proceedings of ICML 2022 Workshop on Something</li><li><a href="v162/">Volume 162</a> Proceedings of ICML 2022</li>'

@@ -1,45 +1,35 @@
 # Paperly
 
-주요 AI 학회의 논문을 연도와 트랙별로 보관하고, 공식 출판 기록을 확인하며 읽을 논문을 고르는 아카이브입니다.
+Find AI conference papers by year, track and research topic, with links to their official publication pages.
 
-**[Paperly에서 논문 찾기](https://openprojectarchive.github.io/Paperly/)**
+**[Open Paperly](https://openprojectarchive.github.io/Paperly/) · [한국어 사이트](https://openprojectarchive.github.io/Paperly/ko/) · [한국어 안내](README.ko.md)**
 
-## 학회 논문과 arXiv를 구분합니다
+## Find papers
 
-처음 열면 **공식 목록에서 본 학회 트랙이 확인된 논문**을 보여줍니다. NeurIPS, ICLR, ICML, AAAI, CVPR, ICCV, ECCV, ACL, EMNLP, NAACL을 대상으로 합니다.
+1. Choose a conference, year (2020 onward) and track. The default view shows confirmed main-conference papers.
+2. Filter by LLM, VLM, Speech & Audio, Multimodal, Learning & Optimization, Robotics, AI for Science or NeuroAI.
+3. Open a title to see its abstract, authors and publication records. **Conference paper page** opens the individual official record. A separate arXiv link appears when an arXiv ID is connected.
+4. Bookmark papers for later and mark them as read. Saved papers stay in this browser and are shared between the English and Korean pages; they do not sync across devices.
+5. Export the filtered bibliography and evidence links as CSV.
 
-**arXiv 탐색**은 별도 탭입니다. arXiv 공개만으로 동료심사나 학회 수록 여부를 판단하지 않으며, 제목이나 키워드만으로 좋은 논문이라고 표시하지 않습니다. 이미 학회 출판 기록이 연결된 논문은 학회 아카이브에서 볼 수 있습니다.
+English is the default; use the language link at the top to switch to Korean. Paper titles and abstracts remain in their original language.
 
-학회 수록 확인도 연구 결과의 신뢰성을 보증하지는 않습니다. 상세 화면의 **출판 기록**에서 실제 근거를 확인하고 논문을 읽어주세요.
+## Conference archive and arXiv discovery
 
-## 2020년부터 누적 보관합니다
+Conference records require evidence from official proceedings, programs or publisher-deposited metadata. We cover NeurIPS, ICLR, ICML, AAAI, CVPR, ICCV, ECCV, ACL, EMNLP and NAACL. Tracks such as Main, Findings, Industry and Workshop are distinguished when the source confirms them; unknown tracks remain unspecified.
 
-학회 → 연도 → 트랙 순서로 찾아볼 수 있습니다. 본 학회, Findings, 산업·데모·워크숍 등을 구분하며 알 수 없는 트랙은 **트랙 미확인**으로 표시합니다. 트랙 미확인 기록은 본 학회 필터에 포함하지 않습니다.
+**arXiv discovery** is a separate feed. An arXiv announcement does not establish peer review or conference acceptance. A confirmed publication record is also not a guarantee of research quality.
 
-과거 권은 순차 수집합니다. **수집 범위**에서 학회·연도별 수집 대기, 목록 대조, 일부 대조, 재시도 상태를 확인하세요. 표시한 수는 해당 출처에서 읽은 목록과 대조한 값이며, 모든 학회의 모든 트랙을 전수 수집했다는 뜻은 아닙니다.
+Topic labels are keyword-based, using titles and available abstracts. VLM means vision-language research, not all computer vision. AI for Science and NeuroAI are separate topics; a paper may match more than one topic. Labels can be incomplete or incorrect.
 
-학회 논문은 만료시키지 않고 보관합니다. arXiv만 확인된 탐색 항목은 최근 120일을 유지합니다. 버전 연결에는 arXiv ID·DOI·출처 URL을 우선 사용하고, 제목 기반 후보는 저자 일치도 확인합니다.
+## Coverage and updates
 
-## 이렇게 사용하세요
+Conference records are accumulated from **2020** and retained. Check **Coverage** for edition-level collection status and scope. Counts compare parsed source entries with collected links; they do not establish that every paper or track has been collected. Unverified arXiv entries remain in discovery for 120 days.
 
-1. **학회와 연도, 트랙을 선택합니다.** 처음에는 최신 공개 연도의 본 학회 논문을 보여줍니다.
-2. **제목·저자·주제로 검색합니다.** 검색은 현재 선택한 연도 범위에 적용됩니다. 전체 연도를 직접 선택할 수도 있습니다.
-3. **논문 제목을 누릅니다.** 초록과 저자, 공식 출판 근거를 한 화면에서 확인합니다.
-4. **책갈피로 저장합니다.** 저장한 논문과 읽음 상태는 같은 브라우저에서 유지됩니다. 계정 간·기기 간 동기화는 하지 않습니다.
-5. **CSV로 목록을 저장합니다.** 현재 필터에 맞는 논문의 서지 정보와 근거 링크를 내보냅니다.
+Collection and deployment are scheduled twice daily at **08:23 and 20:23 Korea Standard Time**. Actual times may vary. Existing records are preserved when a source fails.
 
-목록 간격은 `넉넉하게` 또는 `간결하게`로 바꿀 수 있습니다. 모바일에서도 관심 분야를 설정할 수 있습니다.
+- [Publication evidence and collection scope](docs/DATA_MODEL.md)
+- [Report missing papers or incorrect metadata](https://github.com/OpenProjectArchive/Paperly/issues/new)
+- [Development and operations](CONTRIBUTING.md)
 
-## 업데이트
-
-매일 **오전 8:23·오후 8:23(한국 시간)**에 수집과 배포를 시도합니다. 실제 갱신 시각과 출처별 결과는 사이트에서 확인할 수 있습니다. 출처 오류가 나면 기존 데이터를 보존하고 재시도합니다.
-
-## 출처와 제보
-
-공식 Proceedings·학회 프로그램·ACL Anthology·출판사 등록 메타데이터를 사용합니다. AAAI는 출판사가 Crossref에 등록한 메타데이터를 사용하며 확인되지 않은 트랙을 추정하지 않습니다. 연도별 공개 방식과 수집 범위가 다릅니다.
-
-- [출판 기록과 정확한 수집 범위](docs/DATA_MODEL.md)
-- [오류·출처 추가 제보](https://github.com/OpenProjectArchive/Paperly/issues/new)
-- [개발·운영 가이드](CONTRIBUTING.md)
-
-논문과 초록의 권리는 각 저자 및 출판처에 있습니다. Paperly는 공개 메타데이터와 공식 원문 링크를 제공합니다.
+Papers and abstracts belong to their authors and publishers. Paperly provides public metadata and source links.

@@ -46,7 +46,7 @@ jobs:
       - name: Build static site
         run: python scripts/build.py
       - name: Check JavaScript syntax
-        run: node --check site/app.js
+        run: python scripts/check_build.py
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4

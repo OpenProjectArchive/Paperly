@@ -25,13 +25,20 @@ COLLECTOR_VERSION = 7
 CROSSREF_LOCK = threading.Lock()
 UA = 'Paperly/1.0 (+https://github.com/OpenProjectArchive/Paperly; public metadata reader)'
 TOPICS = {
- 'LLM': r'\b(llm|llms|language model|language models|reasoning|retrieval.augmented|agentic|chatbot|instruction.tun|chain.of.thought)\b',
- 'Vision': r'\b(vision|visual|image|images|video|videos|segmentation|object detection|3d|diffusion|rendering)\b',
+ 'LLM': r'\b(llms?|language models?|reasoning|retrieval.augmented|agentic|chatbot|instruction.tun|chain.of.thought)\b',
+ 'VLM': r'\b(vlms?|vision.language|visual.language|image.text|text.image|visual question answering|image captioning|video.language|visual grounding)\b',
+ 'Audio': r'\b(speech|audio|acoustic|asr|text.to.speech|speaker|spoken language|music generation|sound event|speech recognition|speech synthesis)\b',
  'Multimodal': r'\b(multimodal|multi.modal|vision.language|audio.visual|cross.modal)\b',
  'Learning': r'\b(reinforcement learning|representation learning|self.supervised|optimization|generalization|continual learning|fine.tuning|alignment)\b',
  'Robotics': r'\b(robot|robotics|robotic|embodied|manipulation|navigation|locomotion)\b',
- 'NeuroAI': r'\b(eeg|fmri|meg|ecg|brain|neural decoding|biosignal|electroencephal|neuroimaging|neuroscience)\b',
+ 'AI4Science': r'\b(ai for science|scientific discovery|scientific machine learning|molecul\w*|protein\w*|drug discovery|materials? discovery|materials? design|quantum|climate|weather forecast\w*|fluid dynamics|partial differential equations?|physics.informed|chemical|chemistry|genomic\w*)\b',
+ 'NeuroAI': r'\b(eeg|fmri|meg|brain|neural decoding|brain.computer|electroencephal\w*|neuroimaging|neuroscience|spiking neural|neural population|cortical|connectom\w*)\b',
 }
+
+def classify_topics(title, abstract=''):
+    text=title+' '+abstract
+    return [topic for topic,pattern in TOPICS.items() if re.search(pattern,text,re.I)] or ['Other']
+
 
 @lru_cache(maxsize=160)
 def get(url):
@@ -82,7 +89,7 @@ def paper(title, url, source, venue, year, authors=None, abstract='', date='', p
 
 def rss():
     result=[]
-    for category in ['cs.AI','cs.CL','cs.CV','cs.LG','cs.RO','q-bio.NC']:
+    for category in ['cs.AI','cs.CL','cs.CV','cs.LG','cs.RO','cs.SD','eess.AS','q-bio.NC']:
         root=ET.fromstring(get('https://rss.arxiv.org/rss/'+category))
         # The RSS date is the announcement date, not the original submission date.
         for item in root.findall('./channel/item'):
@@ -103,7 +110,7 @@ def rss():
                     arxiv_id=pid, change='revision' if typ and 'replace' in typ.group(1).lower() else 'new', categories=[category], date_label='공개 알림일')
             if p: result.append(p)
         time.sleep(3)
-    return result, {'scope':'cs.AI · cs.CL · cs.CV · cs.LG · cs.RO · q-bio.NC의 공개 RSS. 휴일에는 새 알림이 없을 수 있습니다.'}
+    return result, {'scope':'cs.AI · cs.CL · cs.CV · cs.LG · cs.RO · cs.SD · eess.AS · q-bio.NC의 공개 RSS. 휴일에는 새 알림이 없을 수 있습니다.'}
 
 def iclr_archive(year):
     found=[]
@@ -430,7 +437,7 @@ def main():
         if not active and p.get('arxiv_id') and p.get('published','')<cutoff: continue
         p['publication_status']='proceedings' if active else 'preprint' if p.get('arxiv_id') else 'unverified'
         text=p['title']+' '+p.get('abstract','')
-        p['topics']=[topic for topic,pattern in TOPICS.items() if re.search(pattern,text,re.I)] or ['Other']
+        p['topics']=classify_topics(p['title'],p.get('abstract',''))
         rows.append(p)
     if not rows: raise RuntimeError('No paper data available; refusing to publish an empty feed')
     rows.sort(key=lambda p:(p.get('published') or str(p['year'])+'-01-01',p['title']),reverse=True)
@@ -455,4 +462,3 @@ def main():
     print(f'Total: {len(rows)} papers; new: {new_count}',flush=True)
 
 if __name__=='__main__': main()
-

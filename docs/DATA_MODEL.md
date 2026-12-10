@@ -36,3 +36,9 @@ arXiv ID·DOI·동일 출처 URL로 먼저 논문을 연결합니다. 제목 기
 기본 화면은 본 학회 트랙만 표시합니다. 모든 트랙을 선택하면 확인된 부속 트랙과 트랙 미확인 기록도 볼 수 있습니다. AAAI는 Proceedings ISSN `2374-3468`로 출판사 등록 Crossref 메타데이터를 조회하며, 트랙 미확인 기록을 임의로 본 학회로 바꾸지 않습니다.
 
 CVF 수집기는 CVPR·ICCV 본 학회만, NeurIPS 수집기는 주 Proceedings를 대상으로 합니다. 독립적으로 출판된 워크숍이나 NeurIPS 2021의 별도 Datasets and Benchmarks 권은 현재 이 목록에 포함되지 않습니다. arXiv는 지정한 RSS 주제만 수집하며 전체 arXiv가 아닙니다.
+
+## Topics and language editions
+
+Topics are recomputed for the entire retained archive from titles and available abstracts. AI4Science (molecular, protein, physical, climate and related scientific applications) and NeuroAI (brain, neuroscience, neural decoding and related work) are independent, multi-label categories. VLM matches vision-language terms rather than all image/video research. Audio covers speech and audio terms. Keyword labels are navigational hints, not expert classification or quality scores. arXiv RSS includes cs.SD and eess.AS for speech/audio discovery.
+
+The root page is English and `/ko/` is Korean. Both use shared year shards, stable paper IDs and browser storage. UI translations are explicit in `site/en.json`, compiled at build time with an untranslated-interface check; paper titles and abstracts are not translated. Publication record URLs point to individual source records, including official proceedings, anthology, program and publisher pages. We do not synthesize virtual poster URLs.
