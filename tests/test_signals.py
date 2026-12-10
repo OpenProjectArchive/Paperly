@@ -1,4 +1,4 @@
-import unittest,sys
+import unittest,sys,json,tempfile
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
@@ -19,6 +19,19 @@ class SignalTests(unittest.TestCase):
     def test_failed_snapshot_keeps_last_successful_signals(self):
         feed={'papers':[]};collect_signals(feed,[self.entry()]);old=feed['trending'];collect_signals(feed,[])
         self.assertEqual(feed['trending'],old);self.assertEqual(feed['signals_status']['status'],'error')
+    def test_collector_preserves_prior_signals_when_refresh_fails(self):
+        paper=c.paper('An existing preprint','https://arxiv.org/abs/2612.12345','arXiv','arXiv',c.YEAR,['Real Author'],date=c.NOW.date().isoformat(),arxiv_id='2612.12345')
+        paper.update(id='stable',sources=['arXiv'])
+        previous={'papers':[paper],'sources':[],'collections':[],'trending':[{'id':'retained-signal','arxiv_id':'2612.00001'}],'signals_status':{'updated_at':'2026-01-01T00:00:00Z'}}
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);(root/'data').mkdir();path=root/'data/feed.json';path.write_text(json.dumps(previous),encoding='utf-8')
+            source=('arXiv','https://arxiv.org/',lambda:([dict(paper)],{'scope':'Test RSS'}))
+            with patch.object(c,'ROOT',root),patch.object(c,'SOURCES',[source]),patch('signals.collect_signals',side_effect=lambda result:collect_signals(result,[])):
+                c.main()
+            result=json.loads(path.read_text(encoding='utf-8'))
+            self.assertEqual(result['trending'],previous['trending'])
+            self.assertEqual(result['signals_status']['status'],'error')
+
     def test_eccv_requires_agreement_of_two_official_lists(self):
         rows=[{'url':'https://eccv.ecva.net/virtual/2026/poster/1'}]
         with patch.object(c,'official_program',return_value=(rows,{})),patch.object(c,'get',return_value='<a href="/virtual/2026/poster/2">Other paper</a>'):

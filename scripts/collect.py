@@ -554,6 +554,7 @@ def main():
     result={'schema_version':2,'archive_start':ARCHIVE_START,'updated_at':STAMP,'papers':rows,'collections':list(collections.values()),
             'sources':sorted(statuses,key=lambda s:next(i for i,v in enumerate(SOURCES) if v[0]==s['name'])),
             'new_this_run':new_count,'topic_method':'제목·초록 키워드 기반 자동 분류. 중요도나 논문 품질 평가가 아닙니다.'}
+    result.update(trending=previous.get('trending',[]),signals_status=previous.get('signals_status',{}))
     from signals import collect_signals
     collect_signals(result)
     tmp=path.with_suffix('.tmp');tmp.write_text(json.dumps(result,ensure_ascii=False,separators=(',',':')),encoding='utf-8');tmp.replace(path)
