@@ -30,3 +30,11 @@ Pages Source는 GitHub Actions로 설정합니다. PR에서는 테스트·빌드
 ## 가독성 검사
 
 일반 본문에 사용하는 핵심 색상 조합은 4.5:1 이상의 명암 대비를 테스트합니다. 이는 전체 WCAG 적합성 인증을 뜻하지 않습니다. 브라우저에서 키보드 포커스, 글자 확대, 좁은 화면의 줄바꿈과 전체 페이지 가로 넘침을 함께 확인합니다. 제목·본문의 행간과 읽기 폭을 유지하고 작은 연회색 글자로 정보를 숨기지 않습니다.
+
+## Math rendering and language checks
+
+KaTeX 0.19.1 is vendored under `site/vendor/katex/` with its MIT license and source integrity. The build copies its JavaScript, CSS and fonts to local assets, so math rendering does not require a CDN. `site/math.js` renders delimited math only, with trust disabled, bounded expansions and escaped fallback text. Original titles and abstracts remain unchanged in stored data and CSV exports. Screen-reader labels and search also receive readable math text.
+
+Run `node tests/test_math.cjs` and `python scripts/check_build.py` after building. English interface audits exclude paper content but include language controls, labels, errors and accessibility text. The language link stays English in the English edition; Korean UI is under `/ko/`. Browser automatic translation is disabled for these deliberate language editions.
+
+Math assets are restored by `python scripts/fetch_katex.py` before tests in CI, using the exact npm tarball and SHA-512 in `site/vendor/katex/VERSION`. Generated JavaScript/CSS/fonts are ignored by Git and self-hosted in the built site. `render.py` also prepares them when needed. Verified historical indexes from collector v7 remain valid until their normal 30-day refresh; newer current-year discovery runs independently.

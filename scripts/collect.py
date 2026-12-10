@@ -21,7 +21,7 @@ YEAR = NOW.year
 BATCH = int(os.environ.get('PAPERLY_BATCH', '150'))
 ARCHIVE_START = int(os.environ.get('PAPERLY_ARCHIVE_START', '2020'))
 ARCHIVE_BATCH = int(os.environ.get('PAPERLY_ARCHIVE_BATCH', '8'))
-COLLECTOR_VERSION = 7
+COLLECTOR_VERSION = 9
 CROSSREF_LOCK = threading.Lock()
 UA = 'Paperly/1.0 (+https://github.com/OpenProjectArchive/Paperly; public metadata reader)'
 TOPICS = {
@@ -70,6 +70,12 @@ def same_authorship(a,b):
         return {title_key(name) for group in p.get('authors',[]) for name in group.split(',') if len(title_key(name))>=6}
     left,right=names(a),names(b)
     return bool(left and right and len(left&right)>=min(2,len(left),len(right)))
+
+def status_for(records,arxiv_id=None):
+    if any(r.get('evidence') in ['official-proceedings','publisher-metadata'] for r in records):return 'proceedings'
+    if any(r.get('evidence')=='official-program' for r in records):return 'accepted'
+    return 'preprint' if arxiv_id else 'unverified'
+
 
 def paper(title, url, source, venue, year, authors=None, abstract='', date='', pdf='', precision='day', track='Main', collection_url='', **extra):
     if not title or len(title) < 5:
@@ -140,6 +146,80 @@ def iclr_archive(year):
     if not found: raise LookupError('해당 연도의 ICLR 공식 프로그램에서 논문을 확인하지 못했습니다')
     return found,{'year':year,'collection_url':url,'coverage':'index','scope':f'ICLR {year} 공식 공개 프로그램의 논문 목록. 워크숍·초청강연을 제외하며 없는 저자·초록은 추정하지 않습니다.'}
 
+def official_program(venue,year,host):
+    """Read the public program and its own linked JSON, not guessed proceedings URLs."""
+    index=f'{host}/virtual/{year}/papers.html'
+    try:html=get(index)
+    except requests.HTTPError as error:
+        if error.response is not None and error.response.status_code in (404,410):raise LookupError(f'{venue} {year}: program index could not be verified at {index}') from error
+        raise
+    soup=BeautifulSoup(html,'html.parser')
+    title=soup.title.get_text(' ',strip=True) if soup.title else ''
+    if not re.search(re.escape(venue)+r'\s+'+str(year)+r'\s+Papers',title,re.I):
+        raise LookupError(f'{venue} {year}: official program year could not be verified at {index}')
+    scripts='\n'.join(tag.get_text() for tag in soup.select('script:not([src])'))
+    paths=re.findall(r'''['"]([^'"]*'''+re.escape(venue.lower())+'-'+str(year)+r'''[^'"]*\.json)['"]''',scripts)
+    program_path=next((x for x in paths if 'orals-posters' in x),None)
+    abstract_path=next((x for x in paths if 'abstracts' in x),None)
+    if not program_path:raise LookupError(f'{venue} {year}: the program data link could not be located at {index}')
+    data_url=urljoin(host,program_path)
+    data=json.loads(get(data_url))
+    events=data.get('results',[])
+    if data.get('next') or int(data.get('count',len(events)))!=len(events):
+        raise RuntimeError('Official program response is incomplete; refusing to report a complete index')
+    abstracts=json.loads(get(urljoin(host,abstract_path))) if abstract_path else {}
+    rows={};accepted_events=0
+    for event in events:
+        if not event.get('visible',True):continue
+        href=event.get('virtualsite_url','')
+        if not re.match(r'/virtual/'+str(year)+r'/(?:loc/[^/]+/)?(?:poster|oral)/\d+/?$',href):continue
+        if not str(event.get('decision','')).lower().startswith('accept'):continue
+        source=event.get('sourceurl','') or ''
+        track='Unspecified'
+        if source==(f'https://openreview.net/group?id=NeurIPS.cc/{year}/Conference' if venue=='NeurIPS' else f'https://openreview.net/group?id=thecvf.com/ECCV/{year}/Conference'):track='Main'
+        elif source==f'https://openreview.net/group?id=NeurIPS.cc/{year}/Evaluations_and_Datasets_Track':track='Evaluations & Datasets'
+        elif source==f'https://openreview.net/group?id=NeurIPS.cc/{year}/Position_Paper_Track':track='Position'
+        elif source.startswith('journal-track/'):track='Journal'
+        elif source==f'mlrc-{year}':track='Reproducibility'
+        elif source==f'neurips{year}-bridging-the-future':track='Bridging the Future'
+        review=event.get('paper_url') or ''
+        key=review if review.startswith('https://openreview.net/forum?id=') else source+':'+str(event.get('sourceid') or event['id'])
+        # Multiple locations and oral/poster sessions are one work in the same track.
+        key=(key,track)
+        accepted_events+=1
+        media=event.get('eventmedia',[])
+        images=[m for m in media if m.get('type')=='Poster' and str(m.get('file','')).lower().endswith(('.png','.jpg','.jpeg','.webp'))]
+        full=next((m['file'] for m in images if m.get('visible') and m.get('detailed_kind')!='thumb'),'')
+        thumb=next((m['file'] for m in images if m.get('detailed_kind')=='thumb'),full)
+        row=paper(event.get('name',''),urljoin(host,href),venue,venue,year,
+                  [a['fullname'] for a in event.get('authors',[]) if a.get('fullname')],
+                  abstracts.get(str(event['id']),''),pdf=event.get('paper_pdf_url') or '',precision='year',track=track,collection_url=index,
+                  review_url=review,preview_url=urljoin(host,thumb) if thumb else '',preview_full_url=urljoin(host,full) if full else '',preview_kind='poster' if full else '')
+        if not row:continue
+        row['publication_status']='accepted'
+        row['publications'][0].update(evidence='official-program',review_url=review,program_url=row['url'])
+        previous=rows.get(key)
+        if previous is None or ('/poster/' in href and '/poster/' not in previous['url']) or (row.get('preview_url') and not previous.get('preview_url')):
+            rows[key]=row
+    if not rows:raise LookupError(f'{venue} {year}: no accepted program records could be verified')
+    return list(rows.values()),{'year':year,'collection_url':index,'data_url':data_url,'coverage':'index','listed_count':len(rows),
+        'event_count':len(events),'accepted_event_count':accepted_events,
+        'scope':f'{venue} {year} official accepted-paper program. Track is read from the explicit source group; repeated oral/poster/location events are deduplicated. This is program evidence, not a proceedings publication claim.'}
+
+def neurips_program(year):
+    return official_program('NeurIPS',year,'https://neurips.cc')
+
+def eccv_program(year):
+    rows,info=official_program('ECCV',year,'https://eccv.ecva.net')
+    accepted_url=f'https://eccv.ecva.net/Conferences/{year}/AcceptedPapers'
+    accepted=BeautifulSoup(get(accepted_url),'html.parser')
+    urls={urljoin('https://eccv.ecva.net',a['href']) for a in accepted.select('a[href]') if re.fullmatch(r'/virtual/'+str(year)+r'/poster/\d+',a['href'])}
+    actual={p['url'] for p in rows}
+    if not urls or urls!=actual:raise RuntimeError('ECCV accepted list and program do not agree; completeness is not established')
+    info.update(accepted_list_url=accepted_url,scope=f'ECCV {year} official accepted-paper list and program agree. Publisher checks may still apply; official-program evidence is distinct from proceedings publication.')
+    return rows,info
+
+
 def proceedings(host, venue, existing, requested_year=None):
     home=BeautifulSoup(get(host),'html.parser')
     choices=[]
@@ -151,8 +231,12 @@ def proceedings(host, venue, existing, requested_year=None):
             choices.append((int(match.group(1)),int('main conference' in label),urljoin(host,href)))
     if requested_year is not None: choices=[c for c in choices if c[0]==requested_year]
     if not choices:
+        if venue=='NeurIPS': return neurips_program(requested_year or YEAR)
         if venue=='ICLR' and requested_year is not None and 2020<=requested_year<=2023: return iclr_archive(requested_year)
         raise LookupError('해당 연도의 공식 논문 목록이 공개되어 있지 않습니다')
+    if venue=='NeurIPS' and requested_year is None and max(c[0] for c in choices)<YEAR:
+        try:return neurips_program(YEAR)
+        except LookupError:pass
     year,_,url=max(choices)
     soup=BeautifulSoup(get(url),'html.parser')
     links=[a for a in soup.select('a[href]') if re.search(r'Abstract[^/]*\.html',a['href'],re.I)]
@@ -264,8 +348,11 @@ def ecva(requested_year=None):
             found.append(paper(a.get_text(' ',strip=True),urljoin(url,a['href']),'ECCV','ECCV',int(match.group(1)),precision='year',collection_url=url))
     if not found: raise RuntimeError('ECVA 논문 목록을 찾지 못했습니다')
     latest=requested_year if requested_year is not None else max(p['year'] for p in found)
+    if requested_year is None and latest<YEAR and YEAR%2==0:
+        try:return eccv_program(YEAR)
+        except LookupError:pass
     selected=[p for p in found if p['year']==latest]
-    if not selected: raise LookupError('해당 연도의 ECVA 공식 목록이 없습니다')
+    if not selected:return eccv_program(latest)
     return selected, {'year':latest,'collection_url':url,'coverage':'index','scope':f'ECVA의 {latest}년 ECCV 공식 목록.'}
 
 def aaai(requested_year=None):
@@ -309,7 +396,7 @@ def merge_paper(old,new):
     result=dict(old)
     if new.get('abstract') and new.get('abstract')!=old.get('abstract'): result['abstract']=new['abstract']
     if new.get('pdf'): result['pdf']=new['pdf']
-    for key in ['authors','arxiv_id','doi','categories','track']:
+    for key in ['authors','arxiv_id','doi','categories','track','review_url','preview_url','preview_full_url','preview_kind']:
         if new.get(key): result[key]=new[key]
     result['venues']=sorted(set(old['venues']+new['venues']))
     result['sources']=sorted(set(old.get('sources',[old['source']])+[new['source']]))
@@ -322,7 +409,7 @@ def merge_paper(old,new):
     result['year']=max(old['year'],new['year'])
     publications={tuple(r.get(k) for k in ['venue','year','track','url']):r for r in old.get('publications',[])+new.get('publications',[])}
     result['publications']=list(publications.values())
-    result['publication_status']='proceedings' if publications else 'preprint' if result.get('arxiv_id') else 'unverified'
+    result['publication_status']=status_for(list(publications.values()),result.get('arxiv_id'))
     if new.get('arxiv_id') and old.get('arxiv_id')==new['arxiv_id']:
         result['title']=new['title']
     return result
@@ -342,15 +429,19 @@ def main():
     by_title={}
     for key,p in papers.items(): by_title.setdefault(title_key(p['title']),[]).append(key)
     by_arxiv={p['arxiv_id']:key for key,p in papers.items() if p.get('arxiv_id')}
-    by_url={url:key for key,p in papers.items() for url in [p['url']]+[r['url'] for r in p.get('publications',[])]}
+    by_url={url:key for key,p in papers.items() for url in [p['url'],p.get('review_url')]+[r['url'] for r in p.get('publications',[])] if url}
     by_doi={p['doi'].casefold():key for key,p in papers.items() if p.get('doi')}
     prior_sources={s['name']:s for s in previous['sources']}
     collections={c['id']:c for c in previous.get('collections',[])}
+    audit_path=ROOT/'data'/'edition-audit.json'
+    if audit_path.exists():
+        for audited in json.loads(audit_path.read_text(encoding='utf-8')):
+            if collections.get(audited['id'],{}).get('status') not in ['indexed','partial']:collections[audited['id']]={**audited,'collector_version':COLLECTOR_VERSION}
     statuses=[];new_count=0
     def absorb(rows):
         nonlocal new_count
         for row in rows:
-            key=by_arxiv.get(row.get('arxiv_id')) or by_doi.get(row.get('doi','').casefold()) or by_url.get(row['url'])
+            key=by_arxiv.get(row.get('arxiv_id')) or by_doi.get(row.get('doi','').casefold()) or by_url.get(row.get('review_url')) or by_url.get(row['url'])
             if key is None:
                 key=next((candidate for candidate in by_title.get(title_key(row['title']),[]) if same_authorship(papers[candidate],row)),None)
             if key in papers: papers[key]=merge_paper(papers[key],row)
@@ -362,6 +453,7 @@ def main():
             if row.get('arxiv_id'): by_arxiv[row['arxiv_id']]=key
             if row.get('doi'): by_doi[row['doi'].casefold()]=key
             by_url[row['url']]=key
+            if row.get('review_url'):by_url[row['review_url']]=key
     def register(source, rows, info, error, requested_year=None, unavailable=False):
         name,url,_=source
         if name=='arXiv': return
@@ -374,11 +466,11 @@ def main():
         else:
             old_url=collections.get(key,{}).get('collection_url')
             new_url=info.get('collection_url',url)
-            if info.get('coverage')=='index' and old_url and old_url!=new_url:
+            if info.get('coverage')=='index' and old_url and old_url!=new_url and urlsplit(old_url).netloc==urlsplit(new_url).netloc:
                 official_urls={r['url'] for p in rows for r in p.get('publications',[])}
                 for work in papers.values():
                     for record in work.get('publications',[]):
-                        if record['venue']==item['venue'] and record['year']==year and record.get('collection_url')==old_url and record['url'] not in official_urls:
+                        if record.get('evidence')=='official-proceedings' and record['venue']==item['venue'] and record['year']==year and record.get('collection_url')==old_url and record['url'] not in official_urls:
                             record['evidence']='needs-review'
             item.update(status='indexed' if info.get('coverage')=='index' else 'partial',error='',last_success=STAMP,
                         listed_count=info.get('listed_count',len(rows)),collection_url=info.get('collection_url',url),scope=info.get('scope',''))
@@ -417,8 +509,9 @@ def main():
             name=source[0]
             if name=='arXiv': continue
             item=collections.get(f'{name}:{year}')
-            if item and item.get('collector_version',0)>=COLLECTOR_VERSION and item.get('status') in ['indexed','partial'] and item.get('last_success','')>(NOW-timedelta(days=30)).isoformat(): continue
-            retry_after=30 if item and item.get('status')=='unavailable' else 1
+            if item and item.get('status')=='not_scheduled':continue
+            if item and item.get('collector_version',0)>=(7 if year<YEAR else COLLECTOR_VERSION) and item.get('status') in ['indexed','partial'] and item.get('last_success','')>(NOW-timedelta(days=30)).isoformat(): continue
+            retry_after=30 if item and item.get('status')=='unavailable' and year<YEAR else 1
             if item and item.get('collector_version',0)>=COLLECTOR_VERSION and item.get('checked_at','')>(NOW-timedelta(days=retry_after)).isoformat(): continue
             jobs.append((source,year))
     existing_snapshot={u:p for p in papers.values() for u in [p['url']]+[r['url'] for r in p.get('publications',[])]}
@@ -433,9 +526,9 @@ def main():
     cutoff=(NOW-timedelta(days=120)).date().isoformat()
     rows=[]
     for p in papers.values():
-        active=[r for r in p.get('publications',[]) if r.get('evidence') in ['official-proceedings','publisher-metadata']]
+        active=[r for r in p.get('publications',[]) if r.get('evidence') in ['official-proceedings','official-program','publisher-metadata']]
         if not active and p.get('arxiv_id') and p.get('published','')<cutoff: continue
-        p['publication_status']='proceedings' if active else 'preprint' if p.get('arxiv_id') else 'unverified'
+        p['publication_status']=status_for(active,p.get('arxiv_id'))
         text=p['title']+' '+p.get('abstract','')
         p['topics']=classify_topics(p['title'],p.get('abstract',''))
         rows.append(p)
@@ -445,9 +538,12 @@ def main():
     captured={}
     for p in rows:
         for pub in p.get('publications',[]):
-            if pub.get('evidence') not in ['official-proceedings','publisher-metadata']: continue
+            if pub.get('evidence') not in ['official-proceedings','official-program','publisher-metadata']: continue
             source='PMLR' if pub['venue']=='ICML' else pub['venue']
-            captured.setdefault(f'{source}:{pub["year"]}',set()).add(pub['url'])
+            collection_key=f'{source}:{pub["year"]}'
+            current_collection=collections.get(collection_key,{}).get('collection_url')
+            if current_collection and pub.get('collection_url')!=current_collection:continue
+            captured.setdefault(collection_key,set()).add(pub['url'])
     for item in collections.values(): item['captured_count']=len(captured.get(item['id'],set()))
     for year in range(ARCHIVE_START,YEAR+1):
         for source in SOURCES:
@@ -458,6 +554,8 @@ def main():
     result={'schema_version':2,'archive_start':ARCHIVE_START,'updated_at':STAMP,'papers':rows,'collections':list(collections.values()),
             'sources':sorted(statuses,key=lambda s:next(i for i,v in enumerate(SOURCES) if v[0]==s['name'])),
             'new_this_run':new_count,'topic_method':'제목·초록 키워드 기반 자동 분류. 중요도나 논문 품질 평가가 아닙니다.'}
+    from signals import collect_signals
+    collect_signals(result)
     tmp=path.with_suffix('.tmp');tmp.write_text(json.dumps(result,ensure_ascii=False,separators=(',',':')),encoding='utf-8');tmp.replace(path)
     print(f'Total: {len(rows)} papers; new: {new_count}',flush=True)
 

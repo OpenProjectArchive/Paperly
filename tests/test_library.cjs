@@ -15,3 +15,10 @@ assert.equal(L.matches(accepted,{view:'feed',year:'2020',track:'Main',q:'컴퓨�
 assert.equal(L.mergeRows([[p],[accepted]]).length,1,'Sharded years must deduplicate works by stable ID');
 assert.equal(L.records({...p,publications:[{...record('NeurIPS',2026),evidence:'inferred-from-arxiv'}]}).length,0);
 console.log('PASS: publication provenance, separate preprints, year/track filters, cross-year records, Korean topics, stable IDs');
+
+global.PaperlyMath=require('../site/math.js');
+assert.equal(L.matches({...accepted,title:String.raw`\(\varepsilon\)-Optimally Solving Two-Player Zero-Sum POSGs`},{view:'feed',year:'2020',track:'Main',q:'ε-Optimally'}),true,'Rendered math symbols should also be searchable');
+
+const programPaper={...p,publications:[{...record('NeurIPS',2026),evidence:'official-program'}]};
+assert.equal(L.matches(programPaper,{view:'feed',year:'2026',track:'Main'}),true);
+assert.equal(L.matches({...programPaper,publications:[{...programPaper.publications[0],track:'Evaluations & Datasets'}]},{view:'feed',year:'2026',track:'Main'}),false);

@@ -4,3 +4,7 @@ dist/
 __pycache__/
 *.py[cod]
 .venv/
+
+site/vendor/katex/*
+!site/vendor/katex/VERSION
+!site/vendor/katex/LICENSE

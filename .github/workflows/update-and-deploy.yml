@@ -33,10 +33,14 @@ jobs:
           cache: pip
       - name: Install collector dependencies
         run: pip install -r requirements.txt
+      - name: Prepare pinned math renderer
+        run: python scripts/fetch_katex.py
       - name: Test collection and rendering contracts
         run: |
           python -m unittest discover -s tests -v
           node tests/test_library.cjs
+          node tests/test_math.cjs
+          node tests/test_relevance.cjs
           node --check site/library.js
       - name: Collect public metadata
         env:

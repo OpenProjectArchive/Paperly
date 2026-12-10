@@ -1,0 +1,21 @@
+'use strict';
+const assert=require('node:assert/strict');
+const M=require('../site/math.js');
+const title=String.raw`\(\varepsilon\)-Optimally Solving Two-Player Zero-Sum POSGs`;
+const rendered=M.html(title);
+assert.match(rendered,/class="katex"/);
+assert.match(rendered,/<math /);
+assert.match(rendered,/ε/);
+assert.equal(M.plain(title),'ε-Optimally Solving Two-Player Zero-Sum POSGs');
+assert.equal(M.plain(String.raw`$\mu$ and $\varepsilon$`),'μ and ε');
+assert.match(M.html(String.raw`Rates $x_i^2$ and \[\frac{a}{b}\]`,{display:true}),/katex-display/);
+assert.equal(M.html('A & B <script>alert(1)</script>'),'A &amp; B &lt;script&gt;alert(1)&lt;/script&gt;');
+assert.doesNotMatch(M.html(String.raw`$\href{javascript:alert(1)}{bad}$`),/href="javascript:/);
+assert.match(M.html(String.raw`$\unsupported{<img src=x onerror=alert(1)>}$`),/math-fallback/);
+assert.doesNotMatch(M.html(String.raw`$\unsupported{<img src=x onerror=alert(1)>}$`),/<img/);
+assert.equal(M.html('No formulas, only a $5 price.'),'No formulas, only a $5 price.');
+assert.equal(M.html('Language models, ε bounds and μ rewards'),'Language models, ε bounds and μ rewards');
+console.log('PASS: reported epsilon title, mu, inline/display formulas, readable labels, literal text and untrusted input');
+
+assert.equal(M.plain(String.raw`\texttt{FEROM}: A paper`),'FEROM: A paper');
+assert.equal(M.html(String.raw`\textsc{Test}: <b>literal</b>`),'Test: &lt;b&gt;literal&lt;/b&gt;');

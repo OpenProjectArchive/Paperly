@@ -42,3 +42,23 @@ CVF 수집기는 CVPR·ICCV 본 학회만, NeurIPS 수집기는 주 Proceedings�
 Topics are recomputed for the entire retained archive from titles and available abstracts. AI4Science (molecular, protein, physical, climate and related scientific applications) and NeuroAI (brain, neuroscience, neural decoding and related work) are independent, multi-label categories. VLM matches vision-language terms rather than all image/video research. Audio covers speech and audio terms. Keyword labels are navigational hints, not expert classification or quality scores. arXiv RSS includes cs.SD and eess.AS for speech/audio discovery.
 
 The root page is English and `/ko/` is Korean. Both use shared year shards, stable paper IDs and browser storage. UI translations are explicit in `site/en.json`, compiled at build time with an untranslated-interface check; paper titles and abstracts are not translated. Publication record URLs point to individual source records, including official proceedings, anthology, program and publisher pages. We do not synthesize virtual poster URLs.
+
+## Official program discovery (local revision)
+
+NeurIPS editions are checked against both the proceedings site and the conference virtual program. A proceedings index that ends at an older year is not evidence that the current conference has no official list. The collector discovers program/abstract JSON links from the official program HTML and verifies its year. It rejects incomplete event responses, deduplicates repeated oral/poster/location events using the official review identifier and track, and maps tracks only from explicit source groups. Unknown groups stay unspecified.
+
+`official-program` evidence confirms an accepted conference-program entry and is kept distinct from `official-proceedings` and publisher metadata. Main, Evaluations & Datasets, Position and other tracks are not mixed. The 2026 snapshot provides 9,274 events, from which 9,003 accepted records across three explicitly identified tracks were verified (7,896 Main). This is not a completeness claim for other tracks. A shared review identifier may have records in more than one track.
+
+The collection stores the index URL, data URL, event count, deduplicated record count and source track. Counts are scoped to the active source index. Program evidence is preserved when proceedings later become available. Unverified current-year collections retry daily rather than waiting a month; the UI says source checking is needed instead of asserting no official list exists.
+
+Optional previews come from actual poster image URLs listed in the official program and are labeled as posters, not claimed to be extracted key figures. No replacement image is invented for papers without a preview. Excerpts are original abstract text, not generated summaries.
+
+## Edition audit and community signals
+
+ECCV 2026 now uses both its organizer accepted-paper HTML and the program JSON linked from its official virtual page. The accepted poster URLs must agree exactly (2,834 entries in the audited snapshot). ECVA proceedings lag does not imply no accepted-paper list. Ten previously unavailable cells are instead source-cited `not_scheduled` records in `data/edition-audit.json`: no edition listed in the organizer histories, distinct from collection failure.
+
+`signals.py` reads the public Hugging Face daily-papers API with `sort=trending&limit=100`. Source rank, votes and observation time are retained, including actual prior-snapshot rank changes when available. Popularity never establishes conference evidence. Existing records link by arXiv identity or normalized title plus authorship; title alone is insufficient. Failed signal collection preserves the preceding successful snapshot. The current schedule remains twice daily; these are timestamped snapshots, not live global trend measurements.
+
+Personal research profiles contain up to 20 explicit phrases and 20 excluded phrases, saved only in browser storage. No default research field is silently assigned. Explainable lexical matching uses titles, abstract excerpts and topic labels, with word-order variation and a small explicit alias set; it is not semantic embedding retrieval or a calibrated probability. A popular unrelated paper cannot pass the personal relevance filter. The overlap view is limited to the collected HF signal sample and can legitimately be empty.
+
+Motion includes response transitions and actual provider-supplied video demos. Videos load/play only while visible, muted, and when motion is enabled; inactive tabs pause them. User motion preferences and reduced-motion settings are respected. No fabricated trend movement is displayed.

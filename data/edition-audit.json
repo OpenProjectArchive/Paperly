@@ -1,0 +1,122 @@
+[
+  {
+    "id": "ICCV:2020",
+    "source": "ICCV",
+    "venue": "ICCV",
+    "year": 2020,
+    "status": "not_scheduled",
+    "captured_count": 0,
+    "checked_at": "2026-12-10T00:00:00Z",
+    "schedule_url": "https://www.thecvf.com/?page_id=100",
+    "scope": "The official organizer conference history does not list a ICCV edition in 2020. This is a schedule distinction, not a failed paper collection.",
+    "error": ""
+  },
+  {
+    "id": "ICCV:2022",
+    "source": "ICCV",
+    "venue": "ICCV",
+    "year": 2022,
+    "status": "not_scheduled",
+    "captured_count": 0,
+    "checked_at": "2026-12-10T00:00:00Z",
+    "schedule_url": "https://www.thecvf.com/?page_id=100",
+    "scope": "The official organizer conference history does not list a ICCV edition in 2022. This is a schedule distinction, not a failed paper collection.",
+    "error": ""
+  },
+  {
+    "id": "ICCV:2024",
+    "source": "ICCV",
+    "venue": "ICCV",
+    "year": 2024,
+    "status": "not_scheduled",
+    "captured_count": 0,
+    "checked_at": "2026-12-10T00:00:00Z",
+    "schedule_url": "https://www.thecvf.com/?page_id=100",
+    "scope": "The official organizer conference history does not list a ICCV edition in 2024. This is a schedule distinction, not a failed paper collection.",
+    "error": ""
+  },
+  {
+    "id": "ICCV:2026",
+    "source": "ICCV",
+    "venue": "ICCV",
+    "year": 2026,
+    "status": "not_scheduled",
+    "captured_count": 0,
+    "checked_at": "2026-12-10T00:00:00Z",
+    "schedule_url": "https://www.thecvf.com/?page_id=100",
+    "scope": "The official organizer conference history does not list a ICCV edition in 2026. This is a schedule distinction, not a failed paper collection.",
+    "error": ""
+  },
+  {
+    "id": "ECCV:2021",
+    "source": "ECCV",
+    "venue": "ECCV",
+    "year": 2021,
+    "status": "not_scheduled",
+    "captured_count": 0,
+    "checked_at": "2026-12-10T00:00:00Z",
+    "schedule_url": "https://www.thecvf.com/?page_id=100",
+    "scope": "The official organizer conference history does not list a ECCV edition in 2021. This is a schedule distinction, not a failed paper collection.",
+    "error": ""
+  },
+  {
+    "id": "ECCV:2023",
+    "source": "ECCV",
+    "venue": "ECCV",
+    "year": 2023,
+    "status": "not_scheduled",
+    "captured_count": 0,
+    "checked_at": "2026-12-10T00:00:00Z",
+    "schedule_url": "https://www.thecvf.com/?page_id=100",
+    "scope": "The official organizer conference history does not list a ECCV edition in 2023. This is a schedule distinction, not a failed paper collection.",
+    "error": ""
+  },
+  {
+    "id": "ECCV:2025",
+    "source": "ECCV",
+    "venue": "ECCV",
+    "year": 2025,
+    "status": "not_scheduled",
+    "captured_count": 0,
+    "checked_at": "2026-12-10T00:00:00Z",
+    "schedule_url": "https://www.thecvf.com/?page_id=100",
+    "scope": "The official organizer conference history does not list a ECCV edition in 2025. This is a schedule distinction, not a failed paper collection.",
+    "error": ""
+  },
+  {
+    "id": "NAACL:2020",
+    "source": "NAACL",
+    "venue": "NAACL",
+    "year": 2020,
+    "status": "not_scheduled",
+    "captured_count": 0,
+    "checked_at": "2026-12-10T00:00:00Z",
+    "schedule_url": "https://naacl.org/conferences/index.html",
+    "scope": "The official organizer conference history does not list a NAACL edition in 2020. This is a schedule distinction, not a failed paper collection.",
+    "error": ""
+  },
+  {
+    "id": "NAACL:2023",
+    "source": "NAACL",
+    "venue": "NAACL",
+    "year": 2023,
+    "status": "not_scheduled",
+    "captured_count": 0,
+    "checked_at": "2026-12-10T00:00:00Z",
+    "schedule_url": "https://naacl.org/conferences/index.html",
+    "scope": "The official organizer conference history does not list a NAACL edition in 2023. This is a schedule distinction, not a failed paper collection.",
+    "error": ""
+  },
+  {
+    "id": "NAACL:2026",
+    "source": "NAACL",
+    "venue": "NAACL",
+    "year": 2026,
+    "status": "not_scheduled",
+    "captured_count": 0,
+    "checked_at": "2026-12-10T00:00:00Z",
+    "schedule_url": "https://naacl.org/conferences/index.html",
+    "scope": "The official organizer conference history does not list a NAACL edition in 2026. This is a schedule distinction, not a failed paper collection.",
+    "error": ""
+  }
+]

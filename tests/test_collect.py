@@ -1,5 +1,6 @@
 import importlib.util
 import unittest
+import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -7,6 +8,42 @@ spec=importlib.util.spec_from_file_location('collector',Path(__file__).resolve()
 c=importlib.util.module_from_spec(spec);spec.loader.exec_module(c)
 
 class CollectionTests(unittest.TestCase):
+    def test_new_program_is_checked_before_stale_proceedings_year(self):
+        home='<a href="/paper_files/paper/2025/vol38-main-conference">2025 Main Conference</a>'
+        expected=([{'title':'2026 official paper'}],{'year':2026})
+        with patch.object(c,'YEAR',2026),patch.object(c,'get',return_value=home),patch.object(c,'neurips_program',return_value=expected) as program:
+            self.assertEqual(c.proceedings('https://proceedings.neurips.cc/','NeurIPS',{}),expected)
+            program.assert_called_once_with(2026)
+
+    def test_program_deduplicates_presentations_and_preserves_tracks(self):
+        index='https://neurips.cc/virtual/2026/papers.html'
+        program='/static/virtual/data/neurips-2026-orals-posters.json'
+        abstracts='/static/virtual/data/neurips-2026-abstracts.json'
+        def row(pid,forum,group,presentation='poster'):
+            return {'id':pid,'name':'A real accepted paper','visible':True,'decision':'Accept (poster)',
+                    'virtualsite_url':f'/virtual/2026/{presentation}/{pid}',
+                    'paper_url':'https://openreview.net/forum?id='+forum,
+                    'sourceurl':'https://openreview.net/group?id=NeurIPS.cc/2026/'+group,
+                    'authors':[{'fullname':'Actual Author'}]}
+        events=[row(1,'same','Conference'),row(2,'same','Conference','oral'),row(3,'data','Evaluations_and_Datasets_Track'),row(4,'unknown','Unknown_Track')]
+        pages={index:'<title>NeurIPS 2026 Papers</title><script>start("'+program+'",true,"'+abstracts+'",true)</script>',
+               'https://neurips.cc'+program:json.dumps({'count':4,'results':events,'next':None}),
+               'https://neurips.cc'+abstracts:json.dumps({'1':'Actual abstract'})}
+        with patch.object(c,'get',side_effect=lambda url:pages[url]):rows,info=c.neurips_program(2026)
+        self.assertEqual(len(rows),3)
+        self.assertEqual(info['event_count'],4)
+        self.assertEqual({r['publications'][0]['track'] for r in rows},{'Main','Evaluations & Datasets','Unspecified'})
+        self.assertTrue(all(r['publications'][0]['evidence']=='official-program' for r in rows))
+        self.assertTrue(all(c.status_for(r['publications'])=='accepted' for r in rows))
+        self.assertTrue(any(r['abstract']=='Actual abstract' for r in rows))
+
+    def test_program_rejects_wrong_year_and_incomplete_response(self):
+        with patch.object(c,'get',return_value='<title>NeurIPS 2025 Papers</title>'):
+            with self.assertRaises(LookupError):c.neurips_program(2026)
+        html='<title>NeurIPS 2026 Papers</title><script>start("/neurips-2026-orals-posters.json")</script>'
+        with patch.object(c,'get',side_effect=[html,json.dumps({'count':5,'results':[]})]):
+            with self.assertRaises(RuntimeError):c.neurips_program(2026)
+
     def test_science_and_neuroai_are_distinct(self):
         self.assertIn('AI4Science',c.classify_topics('Protein design with generative models'))
         self.assertNotIn('NeuroAI',c.classify_topics('Protein design with generative models'))
@@ -36,7 +73,7 @@ class CollectionTests(unittest.TestCase):
         listing='<li><a href="/paper_files/paper/2025/hash/abc-Abstract-Conference.html">Main paper</a><i>A. Author</i></li>'
         pages={host:home,host+'paper_files/paper/2025/vol38-main-conference':listing}
         with patch.object(c,'get',side_effect=lambda url:pages[url]):
-            rows,_=c.proceedings(host,'NeurIPS',{host+'paper_files/paper/2025/hash/abc-Abstract-Conference.html':{'abstract':'Already collected'}})
+            rows,_=c.proceedings(host,'NeurIPS',{host+'paper_files/paper/2025/hash/abc-Abstract-Conference.html':{'abstract':'Already collected'}},2025)
         self.assertEqual(len(rows),1)
         self.assertEqual(rows[0]['title'],'Main paper')
 

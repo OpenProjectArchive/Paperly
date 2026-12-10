@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),R=require('../site/relevance.js');
+const profile={terms:['EEG foundation model','brain decoding'],exclude:['survey']};
+const relevant={title:'Foundation models for EEG',excerpt:'A study of neural decoding.',topics:['NeuroAI']};
+const unrelated={title:'A highly popular video generator',excerpt:'A model for image synthesis',signal:{rank:1,upvotes:10000}};
+assert.ok(R.evaluate(relevant,profile).score>0);
+assert.equal(R.evaluate(unrelated,profile).score,0,'Popularity must not manufacture research relevance');
+assert.equal(R.evaluate({...relevant,title:'A survey of EEG foundation models'},profile).excluded,true);
+assert.equal(R.evaluate(relevant,{terms:[]}).score,0,'No fabricated default personal interests');
+assert.equal(R.evaluate({title:'Geeg models',excerpt:''},{terms:['EEG']}).score,0,'Short terms require whole tokens');
+assert.equal(R.evaluate(relevant,profile).why[0].where,'title');
+assert.deepEqual(R.terms(' EEG, brain decoding\nEEG; audio '),['EEG','brain decoding','audio']);
+console.log('PASS: personal phrases, word-order variants, synonyms, exclusions, explainable matches and popularity independence');
